@@ -1,26 +1,15 @@
-/* PixelFreely homepage: drop a photo, choose a tool, land on that tool with the photo ready. */
+/* PixelFreely homepage: dropping a photo starts the Background Remover right away
+   (the file is handed to the tool page, which removes the background automatically). */
 (function () {
   'use strict';
-  var drop = PF.$('#drop'), input = PF.$('#file');
-  var chooser = PF.$('#chooser'), chooserName = PF.$('#chooserName');
-  var pending = null;
-
+  var drop = PF.$('#drop'), input = PF.$('#file'), go = PF.$('#heroGo');
   PF.bindDropzone(drop, input, function (files) {
     var file = files[0];
     var err = PF.validate(file);
     if (err) { window.alert(err); return; }
-    pending = file;
-    chooserName.textContent = '“' + (file.name || 'this image') + '”';
-    chooser.hidden = false;
-    chooser.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, { paste: false });
-
-  PF.$('[data-handoff]') && PF.$$('.chips a[data-handoff]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      if (!pending) return; // no photo chosen: just follow the link normally
-      e.preventDefault();
-      var href = a.getAttribute('href');
-      PF.stashFile(pending).then(function () { window.location.href = href; });
-    });
-  });
+    if (go) go.hidden = false;
+    drop.classList.add('is-busy');
+    PF.stashFile(file).then(function () { window.location.href = 'background-remover/?auto=1'; },
+      function () { window.location.href = 'background-remover/'; });
+  }, { paste: true });
 })();
