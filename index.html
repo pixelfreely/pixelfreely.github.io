@@ -32,9 +32,10 @@
 </div></header>
 
 <main>
-  <section class="hero"><div class="hero-bg" aria-hidden="true"></div><div class="wrap">
+  <section class="hero split"><div class="hero-bg" aria-hidden="true"></div><div class="wrap">
+    <div class="hero-copy">
     <h1>Free image tools.<br><span class="grad"><span class="nw">No signup.</span> <span class="nw">No watermark.</span></span></h1>
-    <p>Remove backgrounds, upscale, compress and convert photos right in your browser. Your photos never leave your device.</p>
+    <p>Remove backgrounds, upscale, compress, convert and vectorize photos right in your browser. Your photos never leave your device.</p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload an image">
         <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
         <h3>Drop an image here</h3>
@@ -55,30 +56,31 @@
       </div>
     </div>
     <div class="badges"><span class="badge"><b>✓</b> 100% free</span><span class="badge"><b>✓</b> Works offline after first load</span><span class="badge"><b>✓</b> Private — processed on your device</span></div>
+  
+    </div>
+    <figure class="hero-art show-card" style="margin:0">
+      <div class="ba" style="--p:50%">
+        <img src="assets/ex/bg-woman-before.webp" width="480" height="600" alt="Original portrait photo with a light background" decoding="async" fetchpriority="high">
+        <img class="ba-after" src="assets/ex/bg-woman-after.webp" width="480" height="600" alt="Same portrait with the background removed" decoding="async">
+        <span class="lbl" style="left:12px">Before</span><span class="lbl" style="right:12px">After</span>
+        <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
+        <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+      </div>
+      <figcaption><span>Background removed in your browser</span><a href="background-remover/">Try it →</a></figcaption>
+    </figure>
   </div></section>
 
   <section class="section showcase-sec"><div class="wrap">
-    <div class="sec-head"><h2>See the difference</h2><p>Pick a tool, then drag the slider to compare before and after.</p></div>
-    <div data-ex-tabs>
-    <div class="ex-tabs" role="tablist" aria-label="Example results">
-      <button type="button" role="tab" id="t-bg" aria-controls="p-bg" aria-selected="true">Remove background</button>
-      <button type="button" role="tab" id="t-up" aria-controls="p-up" aria-selected="false" tabindex="-1">Upscale</button>
-      <button type="button" role="tab" id="t-enh" aria-controls="p-enh" aria-selected="false" tabindex="-1">Enhance</button>
-      <button type="button" role="tab" id="t-cmp" aria-controls="p-cmp" aria-selected="false" tabindex="-1">Compress</button>
-    </div>
-    <div class="ex-panel" role="tabpanel" id="p-bg" aria-labelledby="t-bg">
-    <div class="show-grid">
-      <figure class="show-card">
-        <div class="ba" style="--p:50%">
-          <img src="assets/ex/bg-woman-before.webp" width="480" height="600" alt="Original portrait photo with a light background" loading="lazy" decoding="async">
-          <img class="ba-after" src="assets/ex/bg-woman-after.webp" width="480" height="600" alt="Same portrait with the background removed" loading="lazy" decoding="async">
-          <span class="lbl" style="left:12px">Before</span><span class="lbl" style="right:12px">After</span>
-          <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
-          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
-        </div>
-        <figcaption><b>Background Remover</b><span>Clean cut-out, transparent PNG</span><a href="background-remover/">Try it →</a></figcaption>
-      </figure>
-      <figure class="show-card">
+    <div class="sec-head"><h2>See the difference</h2><p>Drag the slider to compare. Hover (or press and hold on a phone) to zoom in.</p></div>
+    <div class="feat">
+      <div class="feat-copy">
+        <span class="kick">Background Remover</span>
+        <h3>Clean cut-outs for products and people</h3>
+        <p>Drop a photo and get a transparent PNG in seconds. Put products on white for your shop, or make profile pictures and stickers.</p>
+        <ul><li>Transparent, white or colour background</li><li>Full resolution, no watermark</li></ul>
+        <a class="btn" href="background-remover/">Remove a background</a>
+      </div>
+      <div class="feat-art">
         <div class="ba ba-wide" style="--p:50%">
           <img src="assets/ex/bg-shoe-before.webp" width="600" height="400" alt="Product photo of sneakers on red fabric" loading="lazy" decoding="async">
           <img class="ba-after" src="assets/ex/bg-shoe-after.webp" width="600" height="400" alt="Same sneakers cut out on a transparent background" loading="lazy" decoding="async">
@@ -86,12 +88,36 @@
           <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
           <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
         </div>
-        <figcaption><b>Product photos</b><span>Ready for your shop or listing</span><a href="background-remover/">Try it →</a></figcaption>
-      </figure>
+      </div>
     </div>
+    <div class="feat rev">
+      <div class="feat-copy">
+        <span class="kick">Image to SVG</span>
+        <h3>Turn a logo into a sharp vector</h3>
+        <p>Convert a blurry PNG or JPG logo, icon or simple drawing into a clean SVG that stays crisp at any size.</p>
+        <ul><li>Download SVG or PNG</li><li>Choose colours, detail and smoothing</li></ul>
+        <a class="btn" href="image-to-svg/">Vectorize an image</a>
+      </div>
+      <div class="feat-art">
+        <div class="ba ba-sq" style="--p:50%">
+          <img src="assets/ex/vec-badge-before.webp" width="600" height="600" alt="Small, blurry raster logo badge" loading="lazy" decoding="async">
+          <img class="ba-after" src="assets/ex/vec-badge-after.svg" width="600" height="600" alt="Same badge traced into a crisp SVG vector" loading="lazy" decoding="async">
+          <span class="lbl" style="left:12px">Before · JPG</span><span class="lbl" style="right:12px">After · SVG</span>
+          <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
+          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+        </div>
+        <p class="ex-note">Zoom in with the lens: the SVG edges stay sharp. Made with this tool.</p>
+      </div>
     </div>
-    <div class="ex-panel" role="tabpanel" id="p-up" aria-labelledby="t-up" hidden>
-      <figure class="show-card ex-one">
+    <div class="feat">
+      <div class="feat-copy">
+        <span class="kick">AI Image Upscaler</span>
+        <h3>Make small photos big and sharp</h3>
+        <p>Enlarge photos 2× or 4× with AI that rebuilds edges and texture — great for printing, thumbnails and old pictures.</p>
+        <ul><li>2× and 4× upscaling</li><li>Runs on your device</li></ul>
+        <a class="btn" href="image-upscaler/">Upscale a photo</a>
+      </div>
+      <div class="feat-art">
         <div class="ba ba-tall" style="--p:50%">
           <img src="assets/ex/up-face-before.webp" width="480" height="600" alt="Small, pixelated version of a portrait" loading="lazy" decoding="async">
           <img class="ba-after" src="assets/ex/up-face-after.webp" width="480" height="600" alt="Same portrait, sharp and detailed" loading="lazy" decoding="async">
@@ -99,12 +125,18 @@
           <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
           <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
         </div>
-        <figcaption><b>AI Image Upscaler</b><span>Small, blocky photo → big and sharp</span><a href="image-upscaler/">Try it →</a></figcaption>
-      </figure>
-      <p class="ex-note" style="text-align:center">Illustration: the "before" was made by shrinking the original stock photo.</p>
+        <p class="ex-note">Illustration: the "before" was made by shrinking the original stock photo.</p>
+      </div>
     </div>
-    <div class="ex-panel" role="tabpanel" id="p-enh" aria-labelledby="t-enh" hidden>
-      <figure class="show-card ex-one wide">
+    <div class="feat rev">
+      <div class="feat-copy">
+        <span class="kick">Photo Enhancer</span>
+        <h3>Bring dull photos back to life</h3>
+        <p>Fix flat colours, low contrast and soft detail in one click, then fine-tune with simple sliders.</p>
+        <ul><li>Auto enhance + manual sliders</li><li>Live preview</li></ul>
+        <a class="btn" href="photo-enhancer/">Enhance a photo</a>
+      </div>
+      <div class="feat-art">
         <div class="ba ba-photo" style="--p:50%">
           <img src="assets/ex/enh-lake-before.webp" width="600" height="325" alt="Dull, washed-out lake photo" loading="lazy" decoding="async">
           <img class="ba-after" src="assets/ex/enh-lake-after.webp" width="600" height="325" alt="Same lake photo with rich colour and contrast" loading="lazy" decoding="async">
@@ -112,12 +144,18 @@
           <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
           <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
         </div>
-        <figcaption><b>Photo Enhancer</b><span>Dull colours and soft detail → clear and vivid</span><a href="photo-enhancer/">Try it →</a></figcaption>
-      </figure>
-      <p class="ex-note" style="text-align:center">Illustration: the "before" was made by dulling the original stock photo.</p>
+        <p class="ex-note">Illustration: the "before" was made by dulling the original stock photo.</p>
+      </div>
     </div>
-    <div class="ex-panel" role="tabpanel" id="p-cmp" aria-labelledby="t-cmp" hidden>
-      <figure class="show-card ex-one wide">
+    <div class="feat">
+      <div class="feat-copy">
+        <span class="kick">Image Compressor</span>
+        <h3>Smaller files, same look</h3>
+        <p>Shrink JPG, PNG and WEBP for websites, email and forms — usually more than half the size with no visible change.</p>
+        <ul><li>See the size before you download</li><li>Batch-friendly and private</li></ul>
+        <a class="btn" href="image-compressor/">Compress an image</a>
+      </div>
+      <div class="feat-art">
         <div class="ba ba-photo" style="--p:50%">
           <img src="assets/ex/cmp-lake-original.jpg" width="600" height="325" alt="Original lake photo, JPG 88 KB" loading="lazy" decoding="async">
           <img class="ba-after" src="assets/ex/cmp-lake-compressed.webp" width="600" height="325" alt="Same photo compressed to WEBP, 33 KB" loading="lazy" decoding="async">
@@ -125,9 +163,7 @@
           <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
           <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare original and compressed">
         </div>
-        <figcaption><b>Image Compressor</b><span>62% smaller — looks the same</span><a href="image-compressor/">Try it →</a></figcaption>
-      </figure>
-    </div>
+      </div>
     </div>
   </div></section>
 
@@ -142,7 +178,7 @@
 
   <section class="section" id="tools"><div class="wrap">
     <div class="sec-head"><h2>All tools</h2><p>Everything is free and works on phone and desktop.</p></div>
-    <div class="grid"><a class="tool" href="background-remover/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 3l18 18" opacity=".5"/></svg></div><h3>Background Remover</h3><p>Cut out people, products and pets in seconds.</p></a><a class="tool" href="image-upscaler/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div><h3>AI Image Upscaler</h3><p>Make small photos 2× or 4× bigger and sharper.</p></a><a class="tool" href="photo-enhancer/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></div><h3>Photo Enhancer</h3><p>Fix dull colours and soft details in one click.</p></a><a class="tool" href="image-compressor/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></div><h3>Image Compressor</h3><p>Shrink JPG, PNG and WEBP without visible loss.</p></a><a class="tool" href="image-resizer/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="9" width="8" height="8" rx="1.5"/></svg></div><h3>Image Resizer</h3><p>Resize by pixels or percent, for any platform.</p></a><a class="tool" href="image-cropper/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></div><h3>Image Cropper</h3><p>Crop to 1:1, 4:5, 16:9 or any custom size.</p></a><a class="tool" href="image-converter/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg></div><h3>Format Converter</h3><p>JPG ⇄ PNG ⇄ WEBP, instantly.</p></a><a class="tool" href="photo-colorizer/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" opacity=".35"/></svg></div><h3>Photo Colorizer <span class="tag">Coming soon</span></h3><p>Add colour to old black &amp; white photos.</p></a></div>
+    <div class="grid"><a class="tool" href="background-remover/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 3l18 18" opacity=".5"/></svg></div><h3>Background Remover</h3><p>Cut out people, products and pets in seconds.</p></a><a class="tool" href="image-upscaler/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div><h3>AI Image Upscaler</h3><p>Make small photos 2× or 4× bigger and sharper.</p></a><a class="tool" href="photo-enhancer/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></div><h3>Photo Enhancer</h3><p>Fix dull colours and soft details in one click.</p></a><a class="tool" href="image-compressor/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></div><h3>Image Compressor</h3><p>Shrink JPG, PNG and WEBP without visible loss.</p></a><a class="tool" href="image-resizer/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="9" width="8" height="8" rx="1.5"/></svg></div><h3>Image Resizer</h3><p>Resize by pixels or percent, for any platform.</p></a><a class="tool" href="image-cropper/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></div><h3>Image Cropper</h3><p>Crop to 1:1, 4:5, 16:9 or any custom size.</p></a><a class="tool" href="image-converter/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg></div><h3>Format Converter</h3><p>JPG ⇄ PNG ⇄ WEBP, instantly.</p></a><a class="tool" href="image-to-svg/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M20 7.5l-5.8 3.3M4 7.5l5.8 3.3"/></svg></div><h3>Image to SVG <span class="tag">New</span></h3><p>Turn logos and icons into crisp vectors.</p></a><a class="tool" href="photo-colorizer/"><div class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" opacity=".35"/></svg></div><h3>Photo Colorizer <span class="tag">Coming soon</span></h3><p>Add colour to old black &amp; white photos.</p></a></div>
   </div></section>
 
 
@@ -168,7 +204,7 @@
 
 <footer class="footer"><div class="wrap foot-grid">
   <div class="foot-brand"><a class="logo" href="./"><span class="logo-mark"><svg class="pf-mark" width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pfg-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#9333EA"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#pfg-f)"/><g fill="#fff"><rect x="12.5" y="8.3" width="10.4" height="10.4" rx="2.6"/><rect x="25.5" y="8.3" width="10.4" height="10.4" rx="2.6"/><rect x="12.5" y="21.3" width="10.4" height="10.4" rx="2.6"/><rect x="38.5" y="21.3" width="10.4" height="10.4" rx="2.6"/><rect x="12.5" y="34.3" width="10.4" height="10.4" rx="2.6"/><rect x="25.5" y="34.3" width="10.4" height="10.4" rx="2.6"/><rect x="38.5" y="34.3" width="10.4" height="10.4" rx="2.6"/><rect x="12.5" y="47.3" width="10.4" height="10.4" rx="2.6"/></g><rect x="44.5" y="3.3" width="10.4" height="10.4" rx="2.6" fill="#FBBF24" transform="rotate(16 49.7 8.5)"/></svg></span>PixelFreely</a><p>Free image tools that run in your browser. No signup, no watermark, no upload.</p></div>
-  <nav class="foot-col" aria-label="Tools"><h4>Tools</h4><a href="background-remover/">Background Remover</a><a href="image-upscaler/">Image Upscaler</a><a href="photo-enhancer/">Photo Enhancer</a><a href="image-compressor/">Image Compressor</a><a href="image-resizer/">Image Resizer</a><a href="image-cropper/">Image Cropper</a><a href="image-converter/">Format Converter</a></nav>
+  <nav class="foot-col" aria-label="Tools"><h4>Tools</h4><a href="background-remover/">Background Remover</a><a href="image-upscaler/">Image Upscaler</a><a href="photo-enhancer/">Photo Enhancer</a><a href="image-compressor/">Image Compressor</a><a href="image-resizer/">Image Resizer</a><a href="image-cropper/">Image Cropper</a><a href="image-converter/">Format Converter</a><a href="image-to-svg/">Image to SVG</a></nav>
   <nav class="foot-col" aria-label="Site"><h4>PixelFreely</h4><a href="about/">About</a><a href="privacy/">Privacy</a><a href="credits/">Credits &amp; licenses</a><a href="https://github.com/jubaer-nj/pixelfreely">Source code</a><a href="https://github.com/jubaer-nj/pixelfreely/issues">Feedback</a></nav>
 </div><div class="wrap foot-bottom">© 2026 PixelFreely · Free forever · Your photos never leave your device</div></footer>
 <script src="theme.js"></script>
