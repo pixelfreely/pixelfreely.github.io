@@ -160,9 +160,11 @@
       return ((e.clientX - r.left) / r.width) * 100;
     }
     root.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
       root.setPointerCapture(e.pointerId);
+      if (root.__pfLens) root.__pfLens.hide();
       setPos(fromEvent(e));
-      var move = function (ev) { setPos(fromEvent(ev)); };
+      var move = function (ev) { if (root.__pfLens && root.__pfLens.active && root.__pfLens.touch) return; setPos(fromEvent(ev)); };
       var up = function () {
         root.removeEventListener('pointermove', move);
         root.removeEventListener('pointerup', up);
