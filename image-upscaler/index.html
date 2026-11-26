@@ -80,6 +80,17 @@
   <div class="ad ad-below" style="margin-top:40px"><span class="ad-label">Advertisement</span><div class="ad-box ad-728">Ad · 728×90 (reserved)</div></div>
 
   <article class="prose">
+    <h2>Example result</h2>
+    <div class="example"><figure class="show-card ex-one">
+      <div class="ba ba-tall" style="--p:50%">
+        <img src="../assets/ex/up-face-before.webp" width="480" height="600" alt="Small, pixelated version of a portrait" loading="lazy" decoding="async">
+        <img class="ba-after" src="../assets/ex/up-face-after.webp" width="480" height="600" alt="Same portrait at full size, sharp" loading="lazy" decoding="async">
+        <span class="lbl" style="left:12px">Before · small</span><span class="lbl" style="right:12px">After · 4× bigger</span>
+        <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
+        <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+      </div>
+      <figcaption><b>Small photo → 4× bigger</b><span>Drag to compare · illustration</span></figcaption>
+    </figure></div>
     <h2>How to upscale an image</h2>
     <ol class="steps"><li>Drop or choose a small or low-resolution photo (JPG, PNG or WEBP).</li><li>Pick 2× or 4×. The AI rebuilds the image patch by patch — watch the progress bar.</li><li>Compare with the slider, then download the enlarged PNG.</li></ol>
     <!-- AD SLOT: tool-native-after-howto — Adsterra Native Banner, between "How to" and FAQ -->
@@ -108,4 +119,5 @@
 </html>
 
 <script src="../app/common.js"></script>
+<script src="../app/showcase.js"></script>
 <script type="module" src="tool.js"></script>
