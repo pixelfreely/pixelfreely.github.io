@@ -2,13 +2,13 @@
    Presets set the sliders; any slider change re-traces (debounced). */
 (function () {
   'use strict';
-  var MAX_SIDE = 1600, MIN_SIDE = 1200; // small images are traced at 2× for smoother curves
+  var MAX_SIDE = 1600, MIN_SIDE = 1200; // small images are up-scaled (up to 4×) before tracing for smooth curves
   var PRESETS = {
-    logo:  { colors: 6,  detail: 6, smooth: 5, specks: 80 },
-    art:   { colors: 16, detail: 7, smooth: 2, specks: 12 },
-    photo: { colors: 24, detail: 6, smooth: 3, specks: 8 }
+    logo:  { colors: 8,  detail: 5, smooth: 2, specks: 30 },
+    art:   { colors: 16, detail: 6, smooth: 1, specks: 20 },
+    photo: { colors: 24, detail: 6, smooth: 1, specks: 15 }
   };
-  var state, segPreset, worker = null, jobId = 0, svgText = null, timer = null, pixels = null;
+  var state, segPreset, mode = 'logo', worker = null, jobId = 0, svgText = null, timer = null, pixels = null;
   var R = {
     colors: PF.$('#rng-colors'), detail: PF.$('#rng-detail'),
     smooth: PF.$('#rng-smooth'), specks: PF.$('#rng-specks')
@@ -22,26 +22,20 @@
     showVals();
   }
   function options() {
-    var detail = +R.detail.value;              // 1 (simple) … 10 (very detailed)
-    var tol = Math.max(0.2, (11 - detail) * 0.4); // line / curve tolerance (in traced pixels)
-    var smooth = +R.smooth.value;
-    return {
-      numberofcolors: +R.colors.value, colorsampling: 0, colorquantcycles: 3, mincolorratio: 0,
-      ltres: tol, qtres: tol, pathomit: +R.specks.value, rightangleenhance: false, linefilter: smooth > 0,
-      blurradius: smooth, blurdelta: smooth ? 256 : 20,
-      strokewidth: 1, roundcoords: 1, viewbox: true, desc: false, scale: 1
-    };
+    return { maxColors: +R.colors.value, mode: mode, detail: +R.detail.value, smooth: +R.smooth.value,
+      specks: +R.specks.value, k: getPixels().k };
   }
   function getPixels() {
     if (pixels) return pixels;
     var img = state.img, w = state.width, h = state.height;
     var m = Math.max(w, h);
-    var k = m > MAX_SIDE ? MAX_SIDE / m : (m < MIN_SIDE ? Math.min(2, MIN_SIDE / m) : 1);
+    var k = m > MAX_SIDE ? MAX_SIDE / m : (m < MIN_SIDE ? Math.min(4, MIN_SIDE / m) : 1);
     var cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, cw, ch);
-    pixels = { width: cw, height: ch, scaled: k !== 1, data: ctx.getImageData(0, 0, cw, ch).data };
+    pixels = { width: cw, height: ch, k: cw / w, scaled: k !== 1, data: ctx.getImageData(0, 0, cw, ch).data };
     return pixels;
   }
   function onResult(m) {
@@ -50,31 +44,31 @@
     svgText = m.svg;
     var blob = new Blob([svgText], { type: 'image/svg+xml' });
     state.setResult(blob);
-    var paths = (svgText.match(/<path/g) || []).length;
+    var paths = m.paths || (svgText.match(/<path/g) || []).length;
     var px = getPixels();
     state.doneProgress('Done — vector ready.');
-    state.showStat('<span class="chip"><b>' + R.colors.value + '</b> colours</span>' +
+    state.showStat('<span class="chip"><b>' + (m.colors || R.colors.value) + '</b> colours found</span>' +
       '<span class="chip"><b>' + paths + '</b> shapes</span>' +
       '<span class="chip">SVG · <b>' + PF.fmtBytes(blob.size) + '</b></span>' +
-      (px.scaled ? '<span class="chip">Traced at ' + px.width + ' × ' + px.height + ' px</span>' : ''));
+      (px.k > 1.05 ? '<span class="chip">Up-scaled ' + px.k.toFixed(1) + '× for smooth curves</span>' : ''));
   }
   /* Fallback: trace on the main thread if Web Workers are unavailable. */
   var mainTracer = null;
   function traceOnMainThread(msg) {
     var run = function () {
       setTimeout(function () {
-        try { onResult({ id: msg.id, svg: window.ImageTracer.imagedataToSVG({ width: msg.width, height: msg.height, data: msg.data }, msg.options) }); }
+        try { var r = window.PFVec.vectorize(window.ImageTracer, { width: msg.width, height: msg.height, data: msg.data }, msg.options); onResult({ id: msg.id, svg: r.svg, colors: r.colors, paths: r.paths }); }
         catch (err) { onResult({ id: msg.id, error: (err && err.message) || 'Tracing failed.' }); }
       }, 30);
     };
-    if (window.ImageTracer) return run();
+    if (window.ImageTracer && window.PFVec) return run();
     if (!mainTracer) {
-      mainTracer = new Promise(function (res, rej) {
-        var sc = document.createElement('script');
-        sc.src = '../vendor/imagetracer/imagetracer_v1.2.6.js';
+      var load = function (src) { return new Promise(function (res, rej) {
+        var sc = document.createElement('script'); sc.src = src;
         sc.onload = res; sc.onerror = function () { rej(new Error('Could not load the tracer.')); };
         document.head.appendChild(sc);
-      });
+      }); };
+      mainTracer = load('../vendor/imagetracer/imagetracer_v1.2.6.js').then(function () { return load('pfvec.js'); });
     }
     mainTracer.then(run, function (e) { state.fail(e.message); });
   }
@@ -119,7 +113,7 @@
     });
   }
 
-  segPreset = PF.segmented(PF.$('#seg-preset'), function (v) { applyPreset(v); process(); });
+  segPreset = PF.segmented(PF.$('#seg-preset'), function (v) { mode = v; applyPreset(v); process(); });
   applyPreset('logo');
   state = PF.wireSingleTool({
     onLoad: function () { pixels = null; svgText = null; },
