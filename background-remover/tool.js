@@ -1,6 +1,28 @@
-/* Background Remover — @imgly/background-removal 1.7.0 (AGPL-3.0), pinned on jsDelivr.
-   Runs fully in the browser (ONNX Runtime Web / WebAssembly). No upload, ever. */
-import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm";
+/* Background Remover — runs fully in the browser (ONNX Runtime Web / WebAssembly). No upload, ever.
+   Person  : ORMBG + MODNet (both Apache-2.0) via people.js — keeps clothes, hands and legs.
+   Object  : @imgly/background-removal 1.7.0 (AGPL-3.0), IS-Net fp16 (same result as full precision).
+   Engines are loaded only when first needed. */
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs";
+const ORT_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+let ortP = null, imglyP = null, peopleP = null;
+function getOrt() { if (!ortP) ortP = import(ORT_URL).then((ort) => { ort.env.wasm.wasmPaths = ORT_WASM; return ort; }); return ortP; }
+function getPeople() { if (!peopleP) peopleP = import("./people.js"); return peopleP; }
+function getImgly() { if (!imglyP) imglyP = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm"); return imglyP; }
+
+async function personCutout(file) {
+  const [ort, people] = await Promise.all([getOrt(), getPeople()]);
+  const img = await PF.loadImageURL(URL.createObjectURL(file));
+  const alpha = await people.personMask(ort, img, { progress: (stage, f) => {
+    if (stage === "download") state.setProgress(f * 70, "Downloading the AI models… " + Math.round(f * 100) + "% (first use only — then saved in your browser)");
+    else state.setProgress(70 + f * 29, "Removing background…");
+  } });
+  const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+  const id = ctx.getImageData(0, 0, w, h), d = id.data;
+  for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.round(alpha[i] * 255);
+  ctx.putImageData(id, 0, 0);
+  return PF.canvasToBlob(c, "image/png");
+}
 
 const $ = (s) => document.querySelector(s);
 let state = null;
@@ -8,7 +30,7 @@ let cutoutBlob = null;      // transparent PNG from the model
 let cutoutForModel = null;  // which model produced it
 let running = false;
 
-const MODELS = { fast: "isnet_quint8", best: "isnet_fp16" };
+
 const segBg = PF.segmented($("#seg-bg"), () => { updateBgColourRow(); composite(); });
 const segModel = PF.segmented($("#seg-model"), () => { if (state && state.img) run(); });
 $("#bgColour").addEventListener("input", () => composite());
@@ -85,14 +107,15 @@ async function run() {
   if (!state || !state.img || running) return;
   running = true;
   cutoutBlob = null;
-  const model = MODELS[segModel.get()] || MODELS.best;
+  const model = segModel.get() === "object" ? "object" : "person";
   state.setProgress(0, "Starting…", true);
   try {
-    const blob = await removeBackground(state.file, {
-      progress: progress,
-      output: { format: "image/png", quality: 1 },
-      model: model
-    });
+    let blob;
+    if (model === "person") blob = await personCutout(state.file);
+    else {
+      const { removeBackground } = await getImgly();
+      blob = await removeBackground(state.file, { progress: progress, output: { format: "image/png", quality: 1 }, model: "isnet_fp16" });
+    }
     state.setProgress(99, "Cleaning the edges…");
     try { cutoutBlob = await cleanEdges(blob); } catch (e2) { console.warn("edge clean skipped", e2); cutoutBlob = blob; }
     cutoutForModel = model;
@@ -100,7 +123,7 @@ async function run() {
     state.doneProgress("Done. Drag the slider to compare — download your PNG below.");
   } catch (e) {
     console.error(e);
-    state.fail("Background removal failed. On low-memory phones the Best model can run out of memory — try the Fast model, or a smaller photo.");
+    state.fail("Background removal failed. On low-memory phones the AI can run out of memory — try a smaller photo, or close other tabs and try again.");
   } finally {
     running = false;
   }
