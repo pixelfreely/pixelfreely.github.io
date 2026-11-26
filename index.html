@@ -33,7 +33,7 @@
 
 <main>
   <section class="hero"><div class="hero-bg" aria-hidden="true"></div><div class="wrap">
-    <h1>Free image tools.<br><span class="grad">No signup. No watermark.</span></h1>
+    <h1>Free image tools.<br><span class="grad"><span class="nw">No signup.</span> <span class="nw">No watermark.</span></span></h1>
     <p>Remove backgrounds, upscale, compress and convert photos right in your browser. Your photos never leave your device.</p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload an image">
         <div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
@@ -58,7 +58,15 @@
   </div></section>
 
   <section class="section showcase-sec"><div class="wrap">
-    <div class="sec-head"><h2>See the difference</h2><p>Real results from our own tools. Drag the handle to compare.</p></div>
+    <div class="sec-head"><h2>See the difference</h2><p>Pick a tool, then drag the slider to compare before and after.</p></div>
+    <div data-ex-tabs>
+    <div class="ex-tabs" role="tablist" aria-label="Example results">
+      <button type="button" role="tab" id="t-bg" aria-controls="p-bg" aria-selected="true">Remove background</button>
+      <button type="button" role="tab" id="t-up" aria-controls="p-up" aria-selected="false" tabindex="-1">Upscale</button>
+      <button type="button" role="tab" id="t-enh" aria-controls="p-enh" aria-selected="false" tabindex="-1">Enhance</button>
+      <button type="button" role="tab" id="t-cmp" aria-controls="p-cmp" aria-selected="false" tabindex="-1">Compress</button>
+    </div>
+    <div class="ex-panel" role="tabpanel" id="p-bg" aria-labelledby="t-bg">
     <div class="show-grid">
       <figure class="show-card">
         <div class="ba" style="--p:50%">
@@ -80,6 +88,46 @@
         </div>
         <figcaption><b>Product photos</b><span>Ready for your shop or listing</span><a href="background-remover/">Try it →</a></figcaption>
       </figure>
+    </div>
+    </div>
+    <div class="ex-panel" role="tabpanel" id="p-up" aria-labelledby="t-up" hidden>
+      <figure class="show-card ex-one">
+        <div class="ba ba-tall" style="--p:50%">
+          <img src="assets/ex/up-face-before.webp" width="480" height="600" alt="Small, pixelated version of a portrait" loading="lazy" decoding="async">
+          <img class="ba-after" src="assets/ex/up-face-after.webp" width="480" height="600" alt="Same portrait, sharp and detailed" loading="lazy" decoding="async">
+          <span class="lbl" style="left:12px">Before</span><span class="lbl" style="right:12px">After</span>
+          <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
+          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+        </div>
+        <figcaption><b>AI Image Upscaler</b><span>Small, blocky photo → big and sharp</span><a href="image-upscaler/">Try it →</a></figcaption>
+      </figure>
+      <p class="ex-note" style="text-align:center">Illustration: the "before" was made by shrinking the original stock photo.</p>
+    </div>
+    <div class="ex-panel" role="tabpanel" id="p-enh" aria-labelledby="t-enh" hidden>
+      <figure class="show-card ex-one wide">
+        <div class="ba ba-photo" style="--p:50%">
+          <img src="assets/ex/enh-lake-before.webp" width="600" height="325" alt="Dull, washed-out lake photo" loading="lazy" decoding="async">
+          <img class="ba-after" src="assets/ex/enh-lake-after.webp" width="600" height="325" alt="Same lake photo with rich colour and contrast" loading="lazy" decoding="async">
+          <span class="lbl" style="left:12px">Before</span><span class="lbl" style="right:12px">After</span>
+          <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
+          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+        </div>
+        <figcaption><b>Photo Enhancer</b><span>Dull colours and soft detail → clear and vivid</span><a href="photo-enhancer/">Try it →</a></figcaption>
+      </figure>
+      <p class="ex-note" style="text-align:center">Illustration: the "before" was made by dulling the original stock photo.</p>
+    </div>
+    <div class="ex-panel" role="tabpanel" id="p-cmp" aria-labelledby="t-cmp" hidden>
+      <figure class="show-card ex-one wide">
+        <div class="ba ba-photo" style="--p:50%">
+          <img src="assets/ex/cmp-lake-original.jpg" width="600" height="325" alt="Original lake photo, JPG 88 KB" loading="lazy" decoding="async">
+          <img class="ba-after" src="assets/ex/cmp-lake-compressed.webp" width="600" height="325" alt="Same photo compressed to WEBP, 33 KB" loading="lazy" decoding="async">
+          <span class="lbl" style="left:12px">Original · 88 KB</span><span class="lbl" style="right:12px">Compressed · 33 KB</span>
+          <i class="ba-line" aria-hidden="true"><b>⇆</b></i>
+          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare original and compressed">
+        </div>
+        <figcaption><b>Image Compressor</b><span>62% smaller — looks the same</span><a href="image-compressor/">Try it →</a></figcaption>
+      </figure>
+    </div>
     </div>
   </div></section>
 
