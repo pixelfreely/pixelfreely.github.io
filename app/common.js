@@ -311,7 +311,10 @@ PF.wireSingleTool = function (config) {
 
   PF.bindDropzone(els.drop, els.input, function (files) { accept(files[0]); });
   // A photo dropped on the homepage arrives via the Cache API hand-off.
-  PF.takeStashedFile().then(function (f) { if (f) accept(f); });
+  // Tool pages that switch on multi-threaded AI reload once on the very first visit;
+  // wait for that before taking a photo handed over from the homepage, so it isn't lost.
+  var takeStash = function () { PF.takeStashedFile().then(function (f) { if (f) accept(f); }); };
+  if (window.__pfCoiPending) window.addEventListener('pf-coi-giveup', takeStash, { once: true }); else takeStash();
 
   if (els.reset) els.reset.addEventListener('click', function () { window.location.reload(); });
   if (els.download) els.download.addEventListener('click', function () {

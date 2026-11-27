@@ -1,27 +1,24 @@
 /* Background Remover — runs fully in the browser (ONNX Runtime Web / WebAssembly). No upload, ever.
-   Person  : ORMBG + MODNet (both Apache-2.0) via people.js — keeps clothes, hands and legs.
-   Object  : @imgly/background-removal 1.7.0 (AGPL-3.0), IS-Net fp16 (same result as full precision).
-   Engines are loaded only when first needed. */
-const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs";
-const ORT_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-let ortP = null, imglyP = null, peopleP = null;
-function getOrt() { if (!ortP) ortP = import(ORT_URL).then((ort) => { ort.env.wasm.wasmPaths = ORT_WASM; return ort; }); return ortP; }
-function getPeople() { if (!peopleP) peopleP = import("./people.js"); return peopleP; }
-function getImgly() { if (!imglyP) imglyP = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm"); return imglyP; }
+   Engine: ./engine.js (Person: ORMBG int8 + MODNet · Product/object: IS-Net int8), shared runtime ../app/ai.js.
+   Speed-ups (27 Nov 2026): smaller int8 models (70 MB instead of 114 MB for Person), self-hosted
+   multi-threaded runtime, models cached after first use, engine warms up while you pick a photo,
+   and the full-size photo is processed once (no PNG encode → decode round-trips). */
+import { mask, urlsFor } from "./engine.js";
+import { warmOnIntent, tick, threads } from "../app/ai.js";
 
-async function personCutout(file) {
-  const [ort, people] = await Promise.all([getOrt(), getPeople()]);
-  const img = await PF.loadImageURL(URL.createObjectURL(file));
-  const alpha = await people.personMask(ort, img, { progress: (stage, f) => {
-    if (stage === "download") state.setProgress(f * 70, "Downloading the AI models… " + Math.round(f * 100) + "% (first use only — then saved in your browser)");
-    else state.setProgress(70 + f * 29, "Removing background…");
-  } });
-  const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
-  const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
-  const id = ctx.getImageData(0, 0, w, h), d = id.data;
-  for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.round(alpha[i] * 255);
-  ctx.putImageData(id, 0, 0);
-  return PF.canvasToBlob(c, "image/png");
+/* Scale the working-size mask to the photo's size on the GPU-accelerated canvas (fast even
+   for 12-megapixel photos) and return it as a Uint8 alpha channel. */
+function fullAlpha(m, W, H) {
+  const c = document.createElement("canvas"); c.width = m.w; c.height = m.h;
+  const x = c.getContext("2d"); const id = x.createImageData(m.w, m.h);
+  for (let i = 0; i < m.alpha.length; i++) { const v = Math.round(m.alpha[i] * 255); id.data[i * 4] = v; id.data[i * 4 + 3] = 255; }
+  x.putImageData(id, 0, 0);
+  const big = document.createElement("canvas"); big.width = W; big.height = H;
+  const bx = big.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = "high";
+  bx.drawImage(c, 0, 0, W, H);
+  const d = bx.getImageData(0, 0, W, H).data, a = new Uint8ClampedArray(W * H);
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
+  return a;
 }
 
 const $ = (s) => document.querySelector(s);
@@ -36,17 +33,6 @@ const segModel = PF.segmented($("#seg-model"), () => { if (state && state.img) r
 $("#bgColour").addEventListener("input", () => composite());
 
 function updateBgColourRow() { $("#bgColourRow").hidden = segBg.get() !== "colour"; }
-
-function progress(key, current, total) {
-  if (!state) return;
-  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
-  if (String(key).indexOf("fetch") === 0) {
-    state.setProgress(pct * 0.7, "Downloading the AI model… " + pct + "% (first use only — it is then saved in your browser)");
-  } else {
-    state.setProgress(70 + pct * 0.3, "Removing background… " + pct + "%");
-  }
-}
-
 
 /* Edge clean-up ("colour decontamination"). The model's mask is right, but semi-transparent
    edge pixels (hair, soft edges) still carry the OLD background colour, which shows as a
@@ -73,18 +59,13 @@ function boxBlur(src, w, h, r) {
   }
   return out;
 }
-async function cleanEdges(blob) {
-  const img = await PF.loadImageURL(URL.createObjectURL(blob));
-  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0);
-  const id = ctx.getImageData(0, 0, w, h), d = id.data, n = w * h;
+function cleanEdges(id) {
+  const w = id.width, h = id.height, d = id.data, n = w * h;
   const r = Math.max(3, Math.round(Math.max(w, h) / 120));
   const m = new Float32Array(n);
   let edge = 0;
   for (let i = 0; i < n; i++) { const a = d[i * 4 + 3]; m[i] = a > 242 ? 1 : 0; if (a > 0 && a <= 242) edge++; }
-  if (!edge) return blob;
+  if (!edge) return;
   const den = boxBlur(m, w, h, r);
   const chan = new Float32Array(n);
   for (let ch = 0; ch < 3; ch++) {
@@ -99,28 +80,39 @@ async function cleanEdges(blob) {
       d[i * 4 + ch] = Math.round(d[i * 4 + ch] * (1 - t) + f * t);
     }
   }
-  ctx.putImageData(id, 0, 0);
-  return PF.canvasToBlob(c, "image/png");
 }
 
+let cutoutCanvas = null;
 async function run() {
   if (!state || !state.img || running) return;
   running = true;
-  cutoutBlob = null;
+  cutoutBlob = null; cutoutCanvas = null;
   const model = segModel.get() === "object" ? "object" : "person";
-  state.setProgress(0, "Starting…", true);
+  const t0 = performance.now();
+  state.setProgress(0, "Starting the AI…", true);
   try {
-    let blob;
-    if (model === "person") blob = await personCutout(state.file);
-    else {
-      const { removeBackground } = await getImgly();
-      blob = await removeBackground(state.file, { progress: progress, output: { format: "image/png", quality: 1 }, model: "isnet_fp16" });
-    }
-    state.setProgress(99, "Cleaning the edges…");
-    try { cutoutBlob = await cleanEdges(blob); } catch (e2) { console.warn("edge clean skipped", e2); cutoutBlob = blob; }
+    let downloading = false;
+    const m = await mask(state.img, model, (stage, f) => {
+      if (stage === "download") {
+        if (f < 1) downloading = true;
+        if (downloading) state.setProgress(f * 60, "Downloading the AI model… " + Math.round(f * 100) + "% (first time only — then saved in your browser)");
+      } else state.setProgress(60 + f * 32, "Removing background…");
+    });
+    state.setProgress(93, "Applying the cut-out at full size…"); await tick();
+    const W = state.width, H = state.height;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(state.img, 0, 0, W, H);
+    const id = ctx.getImageData(0, 0, W, H), alpha = fullAlpha(m, W, H);
+    for (let i = 0; i < alpha.length; i++) id.data[i * 4 + 3] = alpha[i];
+    state.setProgress(96, "Cleaning the edges…"); await tick();
+    try { cleanEdges(id); } catch (e2) { console.warn("edge clean skipped", e2); }
+    ctx.putImageData(id, 0, 0);
+    cutoutCanvas = c;
+    cutoutBlob = await PF.canvasToBlob(c, "image/png");
     cutoutForModel = model;
     await composite();
-    state.doneProgress("Done. Drag the slider to compare — download your PNG below.");
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    state.doneProgress("Done in " + secs + " s" + (threads() > 1 ? " (" + threads() + " CPU threads)" : "") + ". Drag the slider to compare — download your PNG below.");
   } catch (e) {
     console.error(e);
     state.fail("Background removal failed. On low-memory phones the AI can run out of memory — try a smaller photo, or close other tabs and try again.");
@@ -138,13 +130,12 @@ async function composite() {
       '<span class="chip">Transparent PNG · <b>' + PF.fmtBytes(cutoutBlob.size) + '</b></span>');
     return;
   }
-  const img = await PF.loadImageURL(URL.createObjectURL(cutoutBlob));
   const c = document.createElement("canvas");
   c.width = state.width; c.height = state.height;
   const ctx = c.getContext("2d");
   ctx.fillStyle = mode === "white" ? "#ffffff" : $("#bgColour").value;
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, 0, 0, c.width, c.height);
+  ctx.drawImage(cutoutCanvas, 0, 0, c.width, c.height);
   const blob = await PF.canvasToBlob(c, "image/png");
   state.setResult(blob);
   state.showStat('<span class="chip">' + state.width + '×' + state.height + '</span>' +
@@ -156,3 +147,5 @@ state = PF.wireSingleTool({
   autoProcess: run,
   onDownload: (st) => ({ blob: st.resultBlob, filename: PF.baseName(st.file.name) + "-no-bg.png" })
 });
+
+warmOnIntent(document.querySelector("#drop"), () => urlsFor(segModel.get() === "object" ? "object" : "person"));
