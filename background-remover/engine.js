@@ -1,10 +1,11 @@
 /* PixelFreely — background-removal engine (AGPL-3.0, part of PixelFreely).
    Runs fully in the browser with ONNX Runtime Web (MIT) via ../app/ai.js. No image is uploaded.
 
-   Person mode : ORMBG (Apache-2.0, schirrmacher/ormbg — IS-Net fine-tuned on people), int8
+   Fast mode (default): U²-Net small (u2netp, Apache-2.0, 4.6 MB, bundled) at 320×320 — a few seconds.
+   HQ Person   : ORMBG (Apache-2.0, schirrmacher/ormbg — IS-Net fine-tuned on people), int8
                  + MODNet (Apache-2.0, ZHKKKe/MODNet — portrait matting) restores clothes, arms
                  and legs ORMBG is unsure about, but only next to the person ORMBG found.
-   Object mode : IS-Net general (DIS, packaged by IMG.LY / onnx-community, AGPL-3.0), int8.
+   HQ Product  : IS-Net general (DIS, packaged by IMG.LY / onnx-community, AGPL-3.0), int8.
 
    Speed note (measured): the int8 ORMBG gives the same mask as full precision (mean difference
    0.0005, no pixel off by more than 10%) at half the download of the old fp16 file, and runs
@@ -13,11 +14,12 @@ import { getOrt, getSession, tick } from "../app/ai.js";
 
 const HF = self.PF_HF_BASE || "https://huggingface.co/";
 export const MODELS = {
+  u2netp: { url: new URL("../assets/models/u2netp.onnx", import.meta.url).href, mb: 4.6 },
   ormbg:  { url: HF + "onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx", mb: 44 },
   modnet: { url: HF + "Xenova/modnet/resolve/main/onnx/model.onnx", mb: 26 },
   isnet:  { url: HF + "onnx-community/ISNet-ONNX/resolve/main/onnx/model_quantized.onnx", mb: 44 }
 };
-export const urlsFor = (mode) => mode === "object" ? [MODELS.isnet.url] : [MODELS.ormbg.url, MODELS.modnet.url];
+export const urlsFor = (mode) => mode === "fast" ? [MODELS.u2netp.url] : mode === "object" ? [MODELS.isnet.url] : [MODELS.ormbg.url, MODELS.modnet.url];
 
 function pixels(img, w, h) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -72,6 +74,24 @@ export async function mask(img, mode, prog) {
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   const k = Math.min(1, 1024 / Math.max(W, H)), ww = Math.max(1, Math.round(W * k)), wh = Math.max(1, Math.round(H * k));
   const ort = await getOrt();
+
+  if (mode === "fast") {
+    /* Fast mode (default): U²-Net small (u2netp, Apache-2.0, 4.6 MB) at 320×320 — a few seconds
+       even on phones. The mask is scaled up and the edges are cleaned at full size. */
+    const s = await getSession(MODELS.u2netp.url, (f) => prog("download", f));
+    prog("run", 0.05); await tick();
+    const px = pixels(img, 320, 320), n = 320 * 320, t = new Float32Array(3 * n);
+    const mean = [0.485, 0.456, 0.406], sd = [0.229, 0.224, 0.225];
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) t[c * n + i] = (px[i * 4 + c] / 255 - mean[c]) / sd[c];
+    const feeds = {}; feeds[s.inputNames[0]] = new ort.Tensor("float32", t, [1, 3, 320, 320]);
+    const out = await s.run(feeds); const d = out[s.outputNames[0]].data;
+    let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { if (d[i] < lo) lo = d[i]; if (d[i] > hi) hi = d[i]; }
+    const m = new Float32Array(n), sc = 1 / ((hi - lo) || 1);
+    /* gentle contrast curve so the upscaled 320 px mask gives firm, not foggy, edges */
+    for (let i = 0; i < n; i++) { let v = (d[i] - lo) * sc; v = (v - 0.5) * 1.6 + 0.5; m[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+    prog("run", 1);
+    return { alpha: resize(m, 320, 320, ww, wh), w: ww, h: wh };
+  }
 
   if (mode === "object") {
     const s = await getSession(MODELS.isnet.url, (f) => prog("download", f));

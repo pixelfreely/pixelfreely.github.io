@@ -1,10 +1,10 @@
 /* Background Remover — runs fully in the browser (ONNX Runtime Web / WebAssembly). No upload, ever.
-   Engine: ./engine.js (Person: ORMBG int8 + MODNet · Product/object: IS-Net int8), shared runtime ../app/ai.js.
+   Engine: ./engine.js (Fast default: u2netp 4.6 MB · HQ Person: ORMBG int8 + MODNet · HQ Product: IS-Net int8), shared runtime ../app/ai.js.
    Speed-ups (27 Nov 2026): smaller int8 models (70 MB instead of 114 MB for Person), self-hosted
    multi-threaded runtime, models cached after first use, engine warms up while you pick a photo,
    and the full-size photo is processed once (no PNG encode → decode round-trips). */
 import { mask, urlsFor } from "./engine.js";
-import { warmOnIntent, tick, threads } from "../app/ai.js";
+import { warmOnIntent, tick, threads, getSession } from "../app/ai.js";
 
 /* Scale the working-size mask to the photo's size on the GPU-accelerated canvas (fast even
    for 12-megapixel photos) and return it as a Uint8 alpha channel. */
@@ -61,23 +61,30 @@ function boxBlur(src, w, h, r) {
 }
 function cleanEdges(id) {
   const w = id.width, h = id.height, d = id.data, n = w * h;
-  const r = Math.max(3, Math.round(Math.max(w, h) / 120));
-  const m = new Float32Array(n);
+  /* Big photos: compute the neighbourhood colour on a smaller grid (f = 2 or 4) — same look,
+     several times faster. */
+  const f = n > 6e6 ? 4 : n > 1.5e6 ? 2 : 1;
+  const sw = Math.ceil(w / f), sh = Math.ceil(h / f), sn = sw * sh;
+  const r = Math.max(2, Math.round(Math.max(w, h) / 120 / f));
+  const m = new Float32Array(sn), cr = new Float32Array(sn), cg = new Float32Array(sn), cb = new Float32Array(sn);
   let edge = 0;
-  for (let i = 0; i < n; i++) { const a = d[i * 4 + 3]; m[i] = a > 242 ? 1 : 0; if (a > 0 && a <= 242) edge++; }
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const j = ((Math.min(h - 1, y * f) * w) + Math.min(w - 1, x * f)) * 4, a = d[j + 3], o = y * sw + x;
+    if (a > 242) { m[o] = 1; cr[o] = d[j]; cg[o] = d[j + 1]; cb[o] = d[j + 2]; }
+  }
+  for (let i = 0; i < n; i++) { const a = d[i * 4 + 3]; if (a > 0 && a <= 242) { edge++; break; } }
   if (!edge) return;
-  const den = boxBlur(m, w, h, r);
-  const chan = new Float32Array(n);
-  for (let ch = 0; ch < 3; ch++) {
-    for (let i = 0; i < n; i++) chan[i] = d[i * 4 + ch] * m[i];
-    const num = boxBlur(chan, w, h, r);
-    for (let i = 0; i < n; i++) {
-      const a = d[i * 4 + 3];
+  const den = boxBlur(m, sw, sh, r), nr = boxBlur(cr, sw, sh, r), ng = boxBlur(cg, sw, sh, r), nb = boxBlur(cb, sw, sh, r);
+  const area = (2 * r + 1) * (2 * r + 1);
+  for (let y = 0; y < h; y++) {
+    const so = Math.min(sh - 1, (y / f) | 0) * sw;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, a = d[i + 3];
       if (a === 0 || a > 242) continue;
-      const cover = den[i] / ((2 * r + 1) * (2 * r + 1));
-      if (cover < 0.15) continue;
-      const f = num[i] / den[i], t = 1 - a / 255;
-      d[i * 4 + ch] = Math.round(d[i * 4 + ch] * (1 - t) + f * t);
+      const o = so + Math.min(sw - 1, (x / f) | 0), dn = den[o];
+      if (dn / area < 0.15) continue;
+      const t = 1 - a / 255, u = 1 - t;
+      d[i] = d[i] * u + (nr[o] / dn) * t; d[i + 1] = d[i + 1] * u + (ng[o] / dn) * t; d[i + 2] = d[i + 2] * u + (nb[o] / dn) * t;
     }
   }
 }
@@ -87,19 +94,27 @@ async function run() {
   if (!state || !state.img || running) return;
   running = true;
   cutoutBlob = null; cutoutCanvas = null;
-  const model = segModel.get() === "object" ? "object" : "person";
+  const v = segModel.get(), model = v === "object" ? "object" : v === "person" ? "person" : "fast";
   const t0 = performance.now();
   state.setProgress(0, "Starting the AI…", true);
   try {
     let downloading = false;
-    const m = await mask(state.img, model, (stage, f) => {
+    /* Shrink the photo ONCE to a small working copy for the AI (the AI never needs more
+       than 1024 px) — the full-size photo is only touched again for the final cut-out. */
+    const k = Math.min(1, 1024 / Math.max(state.width, state.height));
+    const work = document.createElement("canvas"); work.width = Math.max(1, Math.round(state.width * k)); work.height = Math.max(1, Math.round(state.height * k));
+    work.getContext("2d").drawImage(state.img, 0, 0, work.width, work.height);
+    const m = await mask(work, model, (stage, f) => {
       if (stage === "download") {
         if (f < 1) downloading = true;
         if (downloading) state.setProgress(f * 60, "Downloading the AI model… " + Math.round(f * 100) + "% (first time only — then saved in your browser)");
       } else state.setProgress(60 + f * 32, "Removing background…");
     });
     state.setProgress(93, "Applying the cut-out at full size…"); await tick();
-    const W = state.width, H = state.height;
+    /* Fast mode keeps the result at up to 2560 px on the long side (still HD) so the edge
+       clean-up and PNG save stay quick on phones; HQ modes keep the photo's full size. */
+    const cap = model === "fast" ? Math.min(1, 2560 / Math.max(state.width, state.height)) : 1;
+    const W = Math.max(1, Math.round(state.width * cap)), H = Math.max(1, Math.round(state.height * cap));
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(state.img, 0, 0, W, H);
     const id = ctx.getImageData(0, 0, W, H), alpha = fullAlpha(m, W, H);
@@ -126,19 +141,19 @@ async function composite() {
   const mode = segBg.get();
   if (mode === "transparent") {
     state.setResult(cutoutBlob);
-    state.showStat('<span class="chip">' + state.width + '×' + state.height + '</span>' +
+    state.showStat('<span class="chip">' + (cutoutCanvas ? cutoutCanvas.width + '×' + cutoutCanvas.height : state.width + '×' + state.height) + '</span>' +
       '<span class="chip">Transparent PNG · <b>' + PF.fmtBytes(cutoutBlob.size) + '</b></span>');
     return;
   }
   const c = document.createElement("canvas");
-  c.width = state.width; c.height = state.height;
+  c.width = cutoutCanvas.width; c.height = cutoutCanvas.height;
   const ctx = c.getContext("2d");
   ctx.fillStyle = mode === "white" ? "#ffffff" : $("#bgColour").value;
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(cutoutCanvas, 0, 0, c.width, c.height);
   const blob = await PF.canvasToBlob(c, "image/png");
   state.setResult(blob);
-  state.showStat('<span class="chip">' + state.width + '×' + state.height + '</span>' +
+  state.showStat('<span class="chip">' + c.width + '×' + c.height + '</span>' +
     '<span class="chip">PNG · <b>' + PF.fmtBytes(blob.size) + '</b></span>');
 }
 
@@ -148,4 +163,9 @@ state = PF.wireSingleTool({
   onDownload: (st) => ({ blob: st.resultBlob, filename: PF.baseName(st.file.name) + "-no-bg.png" })
 });
 
-warmOnIntent(document.querySelector("#drop"), () => urlsFor(segModel.get() === "object" ? "object" : "person"));
+const curMode = () => { const v = segModel.get(); return v === "object" || v === "person" ? v : "fast"; };
+warmOnIntent(document.querySelector("#drop"), () => urlsFor(curMode()));
+/* The fast model is tiny (4.6 MB): fetch + prepare it as soon as the page loads, so the first
+   photo starts instantly. */
+const pre = () => { getSession(urlsFor("fast")[0]).catch(() => {}); };
+if (document.readyState === "complete") setTimeout(pre, 300); else addEventListener("load", () => setTimeout(pre, 300));
