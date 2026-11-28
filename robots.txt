@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://jubaer-nj.github.io/pixelfreely/sitemap.xml
+Sitemap: https://pixelfreely.github.io/sitemap.xml

@@ -7,7 +7,7 @@ All image processing happens client-side; user images are never uploaded.
 
 ## Deploy-time placeholders
 Before deploying, find/replace these tokens across the site:
-- `jubaer-nj.github.io/pixelfreely` → the real domain (canonical URLs, sitemap, robots.txt)
+- `pixelfreely.github.io` → the real domain (canonical URLs, sitemap, robots.txt)
 - `CONTACT_EMAIL` → the real contact address (About, Privacy)
 - `GITHUB_USER/REPO` → this repository (footer "Source code" link)
 Then paste the real Adsterra codes into the reserved `<!-- AD SLOT: ... -->`
