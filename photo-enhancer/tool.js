@@ -32,7 +32,8 @@ async function aiEnhance(img, styleKey, qKey, onProg) {
   const sx = src.getContext("2d", { willReadFrequently: true }); sx.imageSmoothingQuality = "high"; sx.drawImage(img, 0, 0, w, h);
   const sd = sx.getImageData(0, 0, w, h).data;
 
-  const [ort, sess] = await Promise.all([getOrt(), getSession(MODEL[styleKey], (f) => onProg("download", f))]);
+  const sess = await getSession(MODEL[styleKey], (f) => onProg("download", f), 4.9e6);
+  const ort = await getOrt(); /* same engine instance as the session */
   const OW = w * 4, OH = h * 4;
   const out = new ImageData(OW, OH), od = out.data;
   const tiles = [];

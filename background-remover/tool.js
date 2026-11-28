@@ -4,7 +4,7 @@
    multi-threaded runtime, models cached after first use, engine warms up while you pick a photo,
    and the full-size photo is processed once (no PNG encode → decode round-trips). */
 import { mask, urlsFor } from "./engine.js";
-import { warmOnIntent, tick, threads, getSession } from "../app/ai.js";
+import { warmOnIntent, tick, threads, getSession, isMobile } from "../app/ai.js";
 
 /* Scale the working-size mask to the photo's size on the GPU-accelerated canvas (fast even
    for 12-megapixel photos) and return it as a Uint8 alpha channel. */
@@ -113,7 +113,7 @@ async function run() {
     state.setProgress(93, "Applying the cut-out at full size…"); await tick();
     /* Fast mode keeps the result at up to 2560 px on the long side (still HD) so the edge
        clean-up and PNG save stay quick on phones; HQ modes keep the photo's full size. */
-    const cap = model === "fast" ? Math.min(1, 2560 / Math.max(state.width, state.height)) : 1;
+    const cap = model === "fast" ? Math.min(1, (isMobile() ? 1600 : 2560) / Math.max(state.width, state.height)) : 1;
     const W = Math.max(1, Math.round(state.width * cap)), H = Math.max(1, Math.round(state.height * cap));
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(state.img, 0, 0, W, H);
@@ -130,7 +130,9 @@ async function run() {
     state.doneProgress("Done in " + secs + " s" + (threads() > 1 ? " (" + threads() + " CPU threads)" : "") + ". Drag the slider to compare — download your PNG below.");
   } catch (e) {
     console.error(e);
-    state.fail("Background removal failed. On low-memory phones the AI can run out of memory — try a smaller photo, or close other tabs and try again.");
+    const net = /Download failed|Failed to fetch|NetworkError|network/i.test(String(e && e.message));
+    state.fail(net ? "Download stopped — the internet connection dropped. Check your connection and tap Try again (anything already downloaded is kept)."
+      : "Background removal didn't finish on this device. Tap Try again — if it fails again, try a smaller photo or close other tabs.");
   } finally {
     running = false;
   }

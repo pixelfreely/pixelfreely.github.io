@@ -10,7 +10,7 @@
    Speed note (measured): the int8 ORMBG gives the same mask as full precision (mean difference
    0.0005, no pixel off by more than 10%) at half the download of the old fp16 file, and runs
    ~40% faster — fp16 has no fast path in WebAssembly. */
-import { getOrt, getSession, tick } from "../app/ai.js";
+import { getOrt, getSession, tick, runWithTimeout } from "../app/ai.js";
 
 const HF = self.PF_HF_BASE || "https://huggingface.co/";
 export const MODELS = {
@@ -35,7 +35,7 @@ function toTensor(ort, data, w, h, norm) {
 }
 async function run(sess, tensor) {
   const feeds = {}; feeds[sess.inputNames[0]] = tensor;
-  const out = await sess.run(feeds);
+  const out = await runWithTimeout(sess, feeds, 240000);
   const o = out[sess.outputNames[0]];
   const d = o.data, n = d.length, m = new Float32Array(n);
   for (let i = 0; i < n; i++) { const v = d[i]; m[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -73,18 +73,17 @@ export async function mask(img, mode, prog) {
   prog = prog || (() => {});
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
   const k = Math.min(1, 1024 / Math.max(W, H)), ww = Math.max(1, Math.round(W * k)), wh = Math.max(1, Math.round(H * k));
-  const ort = await getOrt();
-
   if (mode === "fast") {
     /* Fast mode (default): U²-Net small (u2netp, Apache-2.0, 4.6 MB) at 320×320 — a few seconds
        even on phones. The mask is scaled up and the edges are cleaned at full size. */
-    const s = await getSession(MODELS.u2netp.url, (f) => prog("download", f));
+    const s = await getSession(MODELS.u2netp.url, (f) => prog("download", f), 4574861);
+    const ort = await getOrt(); /* same engine instance as the session (matters after a retry) */
     prog("run", 0.05); await tick();
     const px = pixels(img, 320, 320), n = 320 * 320, t = new Float32Array(3 * n);
     const mean = [0.485, 0.456, 0.406], sd = [0.229, 0.224, 0.225];
     for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) t[c * n + i] = (px[i * 4 + c] / 255 - mean[c]) / sd[c];
     const feeds = {}; feeds[s.inputNames[0]] = new ort.Tensor("float32", t, [1, 3, 320, 320]);
-    const out = await s.run(feeds); const d = out[s.outputNames[0]].data;
+    const out = await runWithTimeout(s, feeds, 60000); const d = out[s.outputNames[0]].data;
     let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { if (d[i] < lo) lo = d[i]; if (d[i] > hi) hi = d[i]; }
     const m = new Float32Array(n), sc = 1 / ((hi - lo) || 1);
     /* gentle contrast curve so the upscaled 320 px mask gives firm, not foggy, edges */
@@ -94,7 +93,8 @@ export async function mask(img, mode, prog) {
   }
 
   if (mode === "object") {
-    const s = await getSession(MODELS.isnet.url, (f) => prog("download", f));
+    const s = await getSession(MODELS.isnet.url, (f) => prog("download", f), 44e6);
+    const ort = await getOrt();
     prog("run", 0.05); await tick();
     const a = await run(s, toTensor(ort, pixels(img, 1024, 1024), 1024, 1024, (v) => (v - 128) / 256));
     prog("run", 1);
@@ -103,7 +103,8 @@ export async function mask(img, mode, prog) {
 
   const total = MODELS.ormbg.mb + MODELS.modnet.mb, dl = { ormbg: 0, modnet: 0 };
   const dlp = (key) => (f) => { dl[key] = f; prog("download", (dl.ormbg * MODELS.ormbg.mb + dl.modnet * MODELS.modnet.mb) / total); };
-  const [sA, sB] = await Promise.all([getSession(MODELS.ormbg.url, dlp("ormbg")), getSession(MODELS.modnet.url, dlp("modnet"))]);
+  const [sA, sB] = await Promise.all([getSession(MODELS.ormbg.url, dlp("ormbg"), 44e6), getSession(MODELS.modnet.url, dlp("modnet"), 26e6)]);
+  const ort = await getOrt();
   prog("run", 0.05); await tick();
   const a = await run(sA, toTensor(ort, pixels(img, 1024, 1024), 1024, 1024, (v) => v / 255));
   prog("run", 0.75); await tick();
